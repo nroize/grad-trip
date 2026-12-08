@@ -20,6 +20,8 @@ export const CoverSlide: React.FC<{
         src={assetUrl(deck.coverImage)}
         alt={deck.coverAlt}
         className="cover-bg-img cover-fade-in"
+        fetchPriority="high"
+        decoding="async"
       />
       <div className="cover-scrim" aria-hidden="true" />
     </div>
@@ -87,6 +89,7 @@ export const PitchSlide: React.FC<{
                 alt={hero.imageCaption}
                 className="collage-tile-img"
                 style={{ objectPosition: city.collagePosition }}
+                decoding="async"
               />
               <span className="collage-tile-name">{city.collageLabel}</span>
             </button>

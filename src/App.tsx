@@ -181,30 +181,68 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [targetCost]);
 
-  // Preload active path's city & cover photos
+  // Smart staged preloading: never compete with the Cover hero on initial load.
+  // Once Cover settles, warm Slide 2's 8 collage tiles; as you step through slides,
+  // prefetch the current + next 2 slides' photos (incl. rain backups & stay heroes).
   useEffect(() => {
-    const cover = new Image();
-    cover.src = assetUrl(deck.coverImage);
-    Object.values(deck.cityProfiles).forEach((profile) => {
+    const urls = new Set<string>();
+    const prefetch = (u: string) => {
+      if (!u || urls.has(u)) return;
+      urls.add(u);
       const img = new Image();
-      img.src = assetUrl(profile.image);
-    });
-  }, [deck]);
+      img.decoding = 'async';
+      img.src = u;
+    };
 
-  useEffect(() => {
-    const keys = [
-      activeSlide.cityKey,
-      slides[safeActiveIdx + 1]?.cityKey,
-      slides[safeActiveIdx + 2]?.cityKey,
-    ];
-    keys.forEach((k) => {
-      if (!k || !deck.cityProfiles[k]) return;
-      deck.cityProfiles[k].highlights.forEach((h) => {
-        const img = new Image();
-        img.src = resolveCrewImage(h.image, crew);
+    const delayMs = safeActiveIdx === 0 ? 320 : 80;
+    const timer = window.setTimeout(() => {
+      if (safeActiveIdx <= 1) {
+        deck.routeCities.forEach((rc) => {
+          const profile = deck.cityProfiles[rc.key];
+          const hero = profile?.highlights[profile.heroActivityIndex] ?? profile?.highlights[0];
+          if (hero) prefetch(resolveCrewImage(hero.image, crew));
+        });
+      }
+
+      const lookahead = [slides[safeActiveIdx], slides[safeActiveIdx + 1], slides[safeActiveIdx + 2]];
+      lookahead.forEach((s, offset) => {
+        if (!s?.cityKey) return;
+        const profile = deck.cityProfiles[s.cityKey];
+        if (!profile) return;
+        if (s.kind === 'city_stay') {
+          prefetch(assetUrl(profile.image));
+        } else if (s.kind === 'city_do') {
+          profile.highlights.forEach((h) => {
+            prefetch(resolveCrewImage(h.image, crew));
+            if (offset === 0 && h.rainBackup) {
+              prefetch(assetUrl(h.rainBackup.image));
+            }
+          });
+        }
       });
-    });
-  }, [safeActiveIdx, activeSlide.cityKey, slides, deck, crew]);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [safeActiveIdx, slides, deck, crew]);
+
+  const prefetchAlternateCrew = useCallback(() => {
+    const nextCrew: CrewMode = crew === '4p' ? '5p_triple' : '4p';
+    if (activeSlide.kind === 'pitch') {
+      deck.routeCities.forEach((rc) => {
+        const profile = deck.cityProfiles[rc.key];
+        const hero = profile?.highlights[profile.heroActivityIndex] ?? profile?.highlights[0];
+        if (hero) {
+          const img = new Image();
+          img.src = resolveCrewImage(hero.image, nextCrew);
+        }
+      });
+    } else if (activeSlide.cityKey && deck.cityProfiles[activeSlide.cityKey]) {
+      deck.cityProfiles[activeSlide.cityKey].highlights.forEach((h) => {
+        const img = new Image();
+        img.src = resolveCrewImage(h.image, nextCrew);
+      });
+    }
+  }, [crew, activeSlide, deck]);
 
   // Sync optional ambient Web Audio mood
   useEffect(() => {
@@ -733,6 +771,8 @@ export default function App() {
             type="button"
             className="dock-control-btn crew-btn"
             onClick={cycleCrew}
+            onMouseEnter={prefetchAlternateCrew}
+            onFocus={prefetchAlternateCrew}
             title="Press G to cycle 4p, 5p Triple, and 5p 3 Rooms"
           >
             {crewLabel}

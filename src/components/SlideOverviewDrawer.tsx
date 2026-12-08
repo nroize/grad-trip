@@ -1,7 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { PathDeckData } from '../data/pathDecks';
-import { CrewMode, resolveCrewImage } from '../data/slidesData';
+import { CrewMode, thumbUrl } from '../data/slidesData';
 
 interface Props {
   deck: PathDeckData;
@@ -52,7 +52,7 @@ export const SlideOverviewDrawer: React.FC<Props> = ({
                     cityProfile.image)
                   : cityProfile.image
                 : undefined;
-          const thumb = rawThumb ? resolveCrewImage(rawThumb, crew) : undefined;
+          const thumb = rawThumb ? thumbUrl(rawThumb, crew) : undefined;
           return (
             <button
               key={s.id}

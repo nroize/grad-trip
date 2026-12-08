@@ -918,12 +918,16 @@ export const CITY_PROFILES: Record<ChinaCityKey, CityProfile> = {
   },
 };
 
+function toWebpPath(path: string): string {
+  return path.replace(/\.(jpe?g|png)$/i, '.webp');
+}
+
 export function assetUrl(path: string): string {
   if (!path) return path;
   if (/^(https?:|data:|blob:)/.test(path)) return path;
   const base = import.meta.env.BASE_URL || './';
   const cleanBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
+  const cleanPath = toWebpPath(path).replace(/^\/+/, '');
   return `${cleanBase}${cleanPath}`;
 }
 
@@ -933,6 +937,18 @@ export function resolveCrewImage(src: string, crew: CrewMode): string {
       ? src.replace('/images/activities/', '/images/activities_5p/')
       : src;
   return assetUrl(resolved);
+}
+
+export function thumbUrl(src: string, crew: CrewMode = '4p'): string {
+  if (!src) return src;
+  const resolved =
+    crew !== '4p' && src.startsWith('/images/activities/')
+      ? src.replace('/images/activities/', '/images/activities_5p/')
+      : src;
+  const thumbPath = resolved.startsWith('/images/')
+    ? resolved.replace('/images/', '/images/thumbs/')
+    : resolved;
+  return assetUrl(thumbPath);
 }
 
 export interface CrewPhotoItem {

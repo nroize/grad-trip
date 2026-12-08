@@ -25,6 +25,7 @@ import {
   formatCAD,
   resolveCrewImage,
   scaleRoomNight,
+  thumbUrl,
 } from '../data/slidesData';
 import { MiniRouteTrace } from './CartographyMap';
 
@@ -115,8 +116,8 @@ const CityDoBody: React.FC<{
           const shownCue = isRainActive && h.rainBackup ? h.rainBackup.cue : h.cue;
           const shownThumb =
             isRainActive && h.rainBackup
-              ? assetUrl(h.rainBackup.image)
-              : resolveCrewImage(h.image, crew);
+              ? thumbUrl(h.rainBackup.image)
+              : thumbUrl(h.image, crew);
           const rainIntensity =
             h.rainType ?? (h.rainRisk !== undefined && h.rainRisk >= 45 ? 'heavy' : 'light');
           const riskClass = h.rainRisk !== undefined ? `risk-${rainRiskTier(h.rainRisk)}` : '';
@@ -137,7 +138,7 @@ const CityDoBody: React.FC<{
               }}
             >
               <span className="activity-thumb-wrap">
-                <img src={shownThumb} alt={shownTitle} className="activity-thumb-img" />
+                <img src={shownThumb} alt={shownTitle} className="activity-thumb-img" decoding="async" />
               </span>
               <span className="airy-day-content">
                 <span className="airy-day-top">
@@ -147,6 +148,12 @@ const CityDoBody: React.FC<{
                       type="button"
                       className={`rain-pill-btn tabular ${riskClass} ${isRainActive ? 'active' : ''}`}
                       aria-pressed={isRainActive}
+                      onMouseEnter={() => {
+                        if (h.rainBackup) {
+                          const preload = new Image();
+                          preload.src = assetUrl(h.rainBackup.image);
+                        }
+                      }}
                       onClick={(e) => {
                         e.stopPropagation();
                         onSelectActivity(idx);
@@ -389,6 +396,8 @@ export const CitySlide: React.FC<Props> = ({
             alt={`${city.name}: ${targetCaption}`}
             className={`city-photo-img photo-active ${previousSrc ? 'crossfade-in' : ''} ${mode === 'stay' ? 'is-stay-zoom' : ''} ${mode === 'do' ? 'is-clickable' : ''}`}
             onClick={mode === 'do' ? () => onExpandPhoto?.(city.key, safeIdx) : undefined}
+            fetchPriority="high"
+            decoding="async"
           />
           <div className="city-photo-scrim" aria-hidden="true" />
 

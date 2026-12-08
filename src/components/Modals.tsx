@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, ExternalLink, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
-import { CrewMode, CrewPhotoItem, TripPath, assetUrl, resolveCrewImage } from '../data/slidesData';
+import { CrewMode, CrewPhotoItem, TripPath, assetUrl, resolveCrewImage, thumbUrl } from '../data/slidesData';
 
 const GOOGLE_FLIGHTS_URL =
   'https://www.google.com/travel/flights/search?tfs=CBwQAhojEgoyMDI3LTA1LTA3agcIARIDWVlacgwIAxIIL20vMDE5MTQaHhIKMjAyNy0wNS0yOGoHCAESA0hLR3IHCAESA1lZWkABSAFwAYIBCwj___________8BmAED&tfu=EgIIACIA&hl=en-CA&curr=CAD';
@@ -265,7 +265,18 @@ export const CrewPhotoLightbox: React.FC<{
       inline: 'center',
       block: 'nearest',
     });
-  }, [safeIdx]);
+    // Preload immediate neighbor full-size photos so arrowing through lightbox is instant
+    const nextPhoto = photos[(safeIdx + 1) % total];
+    const prevPhoto = photos[(safeIdx - 1 + total) % total];
+    if (nextPhoto) {
+      const n = new Image();
+      n.src = resolveCrewImage(nextPhoto.image, crew);
+    }
+    if (prevPhoto) {
+      const p = new Image();
+      p.src = resolveCrewImage(prevPhoto.image, crew);
+    }
+  }, [safeIdx, photos, total, crew]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -367,7 +378,7 @@ export const CrewPhotoLightbox: React.FC<{
                 onClick={() => onChangeIdx(idx)}
                 title={`${item.cityName} · ${item.title}`}
               >
-                <img src={resolveCrewImage(item.image, crew)} alt={item.title} loading="lazy" />
+                <img src={thumbUrl(item.image, crew)} alt={item.title} loading="lazy" decoding="async" />
               </button>
             );
           })}
