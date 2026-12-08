@@ -14,8 +14,10 @@ import {
   SlideDefinition,
   Tier,
   TripPath,
+  assetUrl,
   computeRunningTotal,
   formatCAD,
+  resolveCrewImage,
 } from './data/slidesData';
 import { getPathDeck } from './data/pathDecks';
 import { CitySlide } from './components/CitySlide';
@@ -182,10 +184,10 @@ export default function App() {
   // Preload active path's city & cover photos
   useEffect(() => {
     const cover = new Image();
-    cover.src = deck.coverImage;
+    cover.src = assetUrl(deck.coverImage);
     Object.values(deck.cityProfiles).forEach((profile) => {
       const img = new Image();
-      img.src = profile.image;
+      img.src = assetUrl(profile.image);
     });
   }, [deck]);
 
@@ -199,10 +201,10 @@ export default function App() {
       if (!k || !deck.cityProfiles[k]) return;
       deck.cityProfiles[k].highlights.forEach((h) => {
         const img = new Image();
-        img.src = h.image;
+        img.src = resolveCrewImage(h.image, crew);
       });
     });
-  }, [safeActiveIdx, activeSlide.cityKey, slides, deck]);
+  }, [safeActiveIdx, activeSlide.cityKey, slides, deck, crew]);
 
   // Sync optional ambient Web Audio mood
   useEffect(() => {
